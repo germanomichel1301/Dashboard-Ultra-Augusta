@@ -1,0 +1,46 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Indicadores - Ultra Augusta</title><style>
+:root{--bg:#fff;--fg:#1d1020;--p:#e600d6;--l:#eadcea;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#170d19;--fg:#f8eef8;--l:#3d2b40;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+header{background:var(--p);color:#fff;padding:20px 5%}h1{margin:0;font-size:1.6rem}h2{font-size:1.1rem}
+main{max-width:1000px;margin:auto;padding:20px 5%}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--l);border:1px solid var(--l)}
+.k div{background:var(--bg);padding:16px;border-left:5px solid var(--p)}.k strong{display:block;font-size:2.4rem}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;margin-top:24px}
+.r{display:grid;grid-template-columns:42% 1fr 32px;gap:8px;align-items:center;margin:8px 0}
+i{background:var(--l);height:12px}b{display:block;height:100%;background:var(--p)}em{font-style:normal;text-align:right}
+.w{display:flex;flex-wrap:wrap}nav{flex:1 0 230px;max-width:280px;padding:20px;border-right:1px solid var(--l)}main{flex:999 1 320px;min-width:0}
+summary{cursor:pointer;font-weight:700;font-size:1.1rem;padding:8px 0}nav table{width:100%;border-collapse:collapse}nav td,nav th{padding:6px 8px;border:1px solid var(--l);text-align:left}nav td:last-child,nav th:last-child{text-align:right}nav th{background:var(--p);color:#fff}
+@media(max-width:600px){nav{max-width:none;border:0}}
+nav a{display:block;padding:10px 12px;color:var(--fg);text-decoration:none;font-weight:700}nav a[aria-current]{background:var(--p);color:#fff}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border:1px solid var(--l);text-align:left}td:last-child,th:last-child{text-align:right}th{background:var(--p);color:#fff}
+.f{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}select{font:inherit;padding:6px}.s{overflow-x:auto}</style></head><body><header><h1>Indicadores - Ultra Augusta</h1></header><div class="w"><nav><a href="#inicio">Indicadores</a><a href="#vendas">Vendas</a><a href="#cancelamentos">Cancelamentos</a><a href="#leads">Leads</a></nav><main><div class="f"><label>Mês <select id="mes"></select></label><label>Dia <select id="dia"></select></label></div><p id="nota">Carregando dados…</p><div id="inicio"><div class="k" id="cards"></div><h2>Comparativo mensal</h2><div id="comp"></div></div><div id="vendas" hidden></div><div id="cancelamentos" hidden></div><div id="leads" hidden></div></main></div><script>
+const URL_DADOS='https://script.google.com/macros/s/AKfycbwfQCcVJC0RUNm0u3L8zXqYtO5et9HQ1D_qSUSHMvKZCqUoEgE7Yh_CIbQtYuKpMSkh/exec';
+const $=i=>document.getElementById(i);
+const esc=v=>String(v===''||v==null?'Não informado':v).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const br=d=>d?d.split('-').reverse().join('/'):'Sem data';
+const num=(v,p)=>typeof v!=='number'?'—':p?(v*100).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%':v.toLocaleString('pt-BR');
+const tabela=(c,l)=>'<div class="s"><table><tr>'+c.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+l.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table></div>';
+function barras(t,l,i){const c={};l.forEach(r=>{const k=r[i]||'Não informado';c[k]=(c[k]||0)+1});
+const e=Object.entries(c).sort((a,b)=>b[1]-a[1]);
+return '<section><h2>'+t+'</h2>'+(e.length?e.map(([n,v])=>'<div class="r"><span>'+esc(n)+'</span><i><b style="width:'+v/e[0][1]*100+'%"></b></i><em>'+v+'</em></div>').join(''):'<p>Sem registros no período.</p>')+'</section>'}
+let D;
+const nomes=['Visitas (web e balcão)','Vendas (planos recorrentes)','I.C.V','Ativos totais','Ativos recorrentes','Cancelamentos solicitados','Churn','NPS'];
+const ultimo=p=>D.hist.filter(r=>r[0].startsWith(p)).sort((a,b)=>a[0].localeCompare(b[0])).pop();
+const meses=()=>[...new Set([...D.hist,...D.vendas,...D.canc,...D.leads].map(r=>r[0].slice(0,7)).filter(Boolean))].sort().reverse();
+function dias(){const m=$('mes').value,l=[...new Set([...D.hist,...D.vendas,...D.canc,...D.leads].map(r=>r[0]).filter(d=>d.startsWith(m)))].sort().reverse();
+$('dia').innerHTML='<option value="">Mês inteiro</option>'+l.map(d=>'<option value="'+d+'">'+br(d)+'</option>').join('')}
+function mostrar(){const p=$('dia').value||$('mes').value,f=l=>l.filter(r=>r[0].startsWith(p)),v=f(D.vendas),c=f(D.canc),l=f(D.leads),u=ultimo(p);
+$('cards').innerHTML=nomes.map((n,i)=>'<div>'+n+'<strong>'+num(u&&u[i+1],i==2||i==6)+'</strong></div>').join('');
+$('nota').textContent=(u?'Indicadores registrados em '+br(u[0])+'.':'Sem registro de indicadores neste período.')+' Vendas sem data (fora dos filtros): '+D.vendas.filter(r=>!r[0]).length+'.';
+$('comp').innerHTML=tabela(['Mês','Visitas','Vendas','Vendas balcão','Cancelamentos','Leads'],meses().map(m=>{const x=ultimo(m),q=a=>a.filter(r=>r[0].startsWith(m)).length;return [br(m),num(x&&x[1]),num(x&&x[2]),q(D.vendas),q(D.canc),q(D.leads)]}));
+$('vendas').innerHTML='<h2>Vendas no balcão: '+v.length+'</h2><div class="g">'+barras('Por tipo',v,1)+barras('Por consultor',v,2)+'</div>';
+$('cancelamentos').innerHTML='<h2>Cancelamentos registrados: '+c.length+'</h2><div class="g">'+barras('Motivos',c,3)+barras('Por consultor',c,2)+barras('Por plano',c,1)+'</div>';
+$('leads').innerHTML='<h2>Leads: '+l.length+'</h2><div class="g">'+barras('Por status',l,2)+barras('Por consultor',l,3)+'</div>'+tabela(['Data','Interesse','Status','Consultor'],l.map(r=>[br(r[0]),esc(r[1]),esc(r[2]),esc(r[3])]))}
+const abas=['inicio','vendas','cancelamentos','leads'];
+function trocar(){const n=location.hash.slice(1),v=abas.includes(n)?n:'inicio';abas.forEach(i=>$(i).hidden=i!==v);
+document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
+addEventListener('hashchange',trocar);trocar();
+fetch(URL_DADOS).then(r=>r.json()).then(d=>{D=d;const m=meses();$('mes').innerHTML=m.map(x=>'<option value="'+x+'">'+br(x)+'</option>').join('');
+$('mes').onchange=()=>{dias();mostrar()};$('dia').onchange=mostrar;dias();mostrar()}).catch(()=>$('nota').textContent='Não foi possível carregar os dados. Confira a URL e a implantação do script.');
+</script></body></html>
